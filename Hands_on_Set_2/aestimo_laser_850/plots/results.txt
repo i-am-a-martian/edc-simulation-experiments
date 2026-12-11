@@ -1,0 +1,23 @@
+well gap Eg = 1.422 eV, dEc = 257 meV, dEv = 138 meV
+hand check masses: electron 0.067 (well) 0.0919 (barrier); heavy hole 0.333 (well) 0.367 (barrier)
+Aestimo first hole state mass: 0.334, so HH1 is the heavy hole
+
+ L (nm)  Aestimo (nm)  hand (nm)
+    8.0         839.8      840.0
+    8.5         842.4      842.5
+    9.0         844.6      844.8
+    9.5         846.7      846.8
+   10.0         848.5      848.6
+   10.5         850.1      850.2
+   11.0         851.6      851.7
+   11.5         852.9      853.0
+   12.0         854.1      854.2
+   12.5         855.2      855.3
+   13.0         856.2      856.2
+
+interpolated width for 850.0 nm: 10.47 nm, design width 10.5 nm
+design run (Aestimo): E1 = 28.8 meV, HH1 = 7.3 meV, E1-HH1 = 1.4584 eV, lambda = 850.1 nm
+design (hand):    E1 = 28.6 meV, HH1 = 7.3 meV, E1-HH1 = 1.4582 eV, lambda = 850.2 nm
+
+not included: exciton binding (about 8 meV) and heating in a working laser, which move
+the real line about 5 nm to the red; real designs trim the width or Al fraction to correct for that.

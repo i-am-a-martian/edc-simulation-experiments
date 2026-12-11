@@ -1,0 +1,14 @@
+Junction capacitance from a 1 MHz, 10 mV AC run at each reverse bias, 0 to 10 V
+C = Im(I_ac) / (2 pi f V_ac).  Diode: CJO = 3.04 pF, VJ = 0.775 V, IS = 1e-14 A
+
+Fitted slope of log C against log(VJ + VR):
+  abrupt  M = 0.5   fitted slope -0.5000   expected -0.50
+  graded  M = 0.33  fitted slope -0.3300   expected -0.33
+
+C at 10 V reverse (simulated vs hand check CJO / (1 + 10/VJ)^M):
+  abrupt  0.8153 pF   hand check 0.8153 pF
+  graded  1.2754 pF   hand check 1.2754 pF
+
+Data read from: ngspice -b
+
+In a linearly graded junction the charge on each side grows as W^2, so the voltage across it grows as W^3, which makes W go as (Vbi + VR)^(1/3) and C = eps A / W go as (Vbi + VR)^(-1/3).

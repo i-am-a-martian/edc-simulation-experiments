@@ -1,0 +1,5 @@
+Early voltage read back from the output curves (straight-line fit from 4 V to 8 V)
+Qucs-S: VAF set to 50 V  ->  read back from the IB = 30 uA curve: 49.3 V
+Qucs-S: VAF set to 200 V  ->  read back from the IB = 30 uA curve: 199.3 V
+ngspice: VAF set to 50 V  ->  read back from the IB = 30 uA curve: 49.3 V
+ngspice: VAF set to 200 V  ->  read back from the IB = 30 uA curve: 199.3 V

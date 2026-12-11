@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First look: hands-on simulation for EDC</title>
+</head>
+<body>
+
+<h1>First look: hands-on simulation for EDC</h1>
+
+<p>The demos let you watch a device. Here you build one yourself, decide what to change, and check the result against your own hand calculation. Four short experiments, one app and one notebook.</p>
+
+<h2>Contents</h2>
+<ol>
+<li><a href="#a">Experiment A: the Early effect in a BJT</a></li>
+<li><a href="#b">Experiment B: a pn junction from scratch</a></li>
+<li><a href="#c">Experiment C: junction capacitance, measure the doping</a></li>
+<li><a href="#d">Experiment D: abrupt or graded, read it from the slope</a></li>
+<li><a href="#where">What runs where</a></li>
+<li><a href="#files">Files in this folder</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+
+<hr>
+
+<h2 id="a">Experiment A: the Early effect in a BJT</h2>
+
+<p><b>The question.</b> In the active region the collector current should depend only on the base current. Real transistors show a slow rise with VCE. How does the Early voltage VA control that rise, and can you read VA back from the curves?</p>
+
+<p><b>Before you run, predict.</b> If VA goes from 50 V to 200 V, do the output curves get steeper or flatter?</p>
+
+<p><b>What you need.</b> Qucs-S, a free circuit simulator. On Windows the installer already includes the ngspice simulator it uses. On a Mac, install ngspice as well (brew install ngspice).</p>
+
+<h3>Steps</h3>
+<ol>
+<li>Download Qucs-S from its home page and install it.<br>
+<img src="screenshots/01_qucs_download.png" width="800" alt="Qucs-S home page with download links"><br>
+The installers are listed at the bottom of the release page.<br>
+<img src="screenshots/02_qucs_release_files.png" width="800" alt="Qucs-S 26.2.0 release files"></li>
+<li>Open <a href="qucs/bjt_early_effect_VAF50.sch">qucs/bjt_early_effect_VAF50.sch</a> in Qucs-S. One NPN transistor, a base current source I1 and a collector supply V1. The two sweep blocks step I1 from 10 to 50 uA and sweep V1 from 0 to 10 V.</li>
+<li>Press F2 (Simulate). The curves appear next to the circuit.<br>
+<img src="screenshots/04_qucs_vaf50_simulated.png" width="800" alt="The BJT circuit and its output curves for VAF = 50 V"></li>
+<li>Open <a href="qucs/bjt_early_effect_VAF200.sch">qucs/bjt_early_effect_VAF200.sch</a> (VAF = 200 V) and press F2 again.<br>
+<img src="screenshots/05_qucs_vaf200_simulated.png" width="800" alt="The same circuit with output curves for VAF = 200 V"></li>
+</ol>
+
+<p>To set up a sweep yourself, see page 9 of the <a href="https://ra3xdh.github.io/pdf/qucs_s_tutorial.pdf">official Qucs-S tutorial</a>.</p>
+
+<h3>What you should see</h3>
+<p>The same transistor, two Early voltages. With VAF = 50 V the curves tilt clearly; with VAF = 200 V they are almost flat.</p>
+<p><img src="qucs/plots/early_effect.png" width="900" alt="Output curves for VAF = 50 V and 200 V side by side"></p>
+
+<h3>Check it by hand</h3>
+<p>In the active region IC rises in a straight line with VCE. Extend that line backwards: it reaches IC = 0 at VCE = -VA. Fitting the IB = 30 uA curve between 4 V and 8 V gives:</p>
+<table border="1" cellpadding="4">
+<tr><th>VAF set in the model</th><th>VA read back from the curve</th></tr>
+<tr><td>50 V</td><td>49.3 V</td></tr>
+<tr><td>200 V</td><td>199.3 V</td></tr>
+</table>
+<p>So the slope of the output curve is roughly IC / VA. A small VA means a strong dependence on VCE (more base-width modulation); a large VA means a nearly ideal current source.</p>
+
+<h3>Now try this</h3>
+<ul>
+<li>Double-click the transistor and change BF from 100 to 200. Which curves move, and by how much?</li>
+<li>Set VAF to 0, which Qucs-S treats as infinite. What do the curves look like now?</li>
+<li>Read VA from a different curve (IB = 10 uA or 50 uA). Do all curves point back to the same VA?</li>
+</ul>
+
+<hr>
+
+<h2 id="b">Experiment B: a pn junction from scratch</h2>
+
+<p><b>The question.</b> Give a simulator nothing but the doping on each side of a silicon junction. Does it find the built-in voltage, the depletion region and the diode current that the textbook formulas predict? Where do the formulas start to differ, and why?</p>
+
+<p><b>Before you run, predict.</b> If you double the doping on the n side, does the depletion region get wider or narrower? Does the peak field go up or down?</p>
+
+<p><b>What you need.</b> Either Google Colab in a browser (nothing to install) or Python on your laptop. The simulator is DEVSIM, a free device simulator (TCAD) that solves Poisson's equation and the electron and hole continuity equations on a grid.</p>
+
+<h3>Steps</h3>
+<ol>
+<li>DEVSIM installs with one command, <code>pip install devsim</code>. In Colab the first cell of the notebook does this for you.<br>
+<img src="screenshots/06_devsim_pypi.png" width="800" alt="DEVSIM page on PyPI with the install command"></li>
+<li>Open <a href="devsim/pn_junction.ipynb">devsim/pn_junction.ipynb</a>. In Colab: File, then Upload notebook. Then Runtime, then Run all. The device is a 10 um silicon bar, NA = 1e17 cm<sup>-3</sup> on the p side and ND = 1e16 cm<sup>-3</sup> on the n side, at 300 K.<br>
+<img src="screenshots/08_notebook_top.png" width="800" alt="The pn junction notebook: title, prediction prompt and install cell"></li>
+<li>The notebook solves the junction at 0 V, ramps the forward bias to 0.8 V, then repeats the equilibrium solve with ND doubled. It prints a comparison with the textbook formulas.<br>
+<img src="screenshots/09_notebook_hand_check.png" width="800" alt="Notebook output: simulated values against hand formulas"></li>
+<li>The plots appear below.<br>
+<img src="screenshots/10_notebook_plots.png" width="800" alt="Notebook with the first plots inline"></li>
+</ol>
+<p>On a laptop the same code runs as a script: <code>python devsim/pn_junction.py</code>.<br>
+<img src="screenshots/11_terminal_devsim_run.png" width="700" alt="Terminal output of the DEVSIM script"><br>
+The script grew out of the official DEVSIM diode example.<br>
+<img src="screenshots/07_devsim_diode_example.png" width="700" alt="The official DEVSIM 1D diode example on GitHub"></p>
+
+<h3>What you should see</h3>
+<p><img src="devsim/plots/1_potential.png" width="640" alt="Potential across the junction at 0 V and 0.6 V"><br>
+The potential steps up by the built-in voltage across the junction. Forward bias lowers the step.</p>
+<p><img src="devsim/plots/2_field.png" width="640" alt="Electric field across the junction"><br>
+The field is confined to the depletion region and peaks at the junction.</p>
+<p><img src="devsim/plots/3_carriers.png" width="640" alt="Electron and hole densities at equilibrium"><br>
+Majority carriers are pushed out of the depletion region (shaded). Most of it sits on the lightly doped n side.</p>
+<p><img src="devsim/plots/4_iv.png" width="640" alt="Forward I-V on a log scale"><br>
+The current rises exponentially with forward bias.</p>
+<p><img src="devsim/plots/5_double_doping.png" width="640" alt="Field profile with ND and with 2 ND"><br>
+Doubling ND narrows the depletion region and raises the peak field.</p>
+
+<h3>Check it by hand</h3>
+<table border="1" cellpadding="4">
+<tr><th>Quantity</th><th>Textbook formula</th><th>DEVSIM</th><th>Difference</th></tr>
+<tr><td>Built-in voltage Vbi = (kT/q) ln(NA ND / ni<sup>2</sup>)</td><td>0.7749 V</td><td>0.7749 V</td><td>0.0 %</td></tr>
+<tr><td>Depletion width W (simple formula)</td><td>0.3235 um</td><td>0.3125 um</td><td>-3.4 %</td></tr>
+<tr><td>W using Vbi - 2kT/q</td><td>0.3125 um</td><td>0.3125 um</td><td>0.0 %</td></tr>
+<tr><td>Peak field Emax (simple formula)</td><td>47.9 kV/cm</td><td>46.5 kV/cm</td><td>-2.9 %</td></tr>
+<tr><td>Emax using Vbi - 2kT/q</td><td>46.3 kV/cm</td><td>46.5 kV/cm</td><td>0.6 %</td></tr>
+<tr><td>W with ND doubled (simple formula)</td><td>0.2417 um</td><td>0.2335 um</td><td>-3.4 %</td></tr>
+</table>
+<p>The built-in voltage matches exactly. The simple depletion formula assumes the carriers vanish sharply at the depletion edges, but the simulator shows they fade out over a few Debye lengths. Replacing Vbi by Vbi - 2kT/q, a standard correction for this, brings W into exact agreement. The hand calculation uses the same constants as the simulator: ni = 1e10 cm<sup>-3</sup> and relative permittivity 11.1.</p>
+
+<h3>Now try this</h3>
+<ul>
+<li>Make the junction symmetric (NA = ND = 1e16). Where does the depletion region sit now?</li>
+<li>Raise both dopings to 1e18. What happens to Vbi and to the peak field?</li>
+<li>In the I-V table, how many millivolts raise the current ten times between 0.5 and 0.6 V? An ideal diode needs about 60 mV per decade. What does your answer say about the ideality factor?</li>
+</ul>
+
+<hr>
+
+<h2 id="c">Experiment C: junction capacitance, measure the doping</h2>
+
+<p><b>Question.</b> A reverse-biased junction is a capacitor. Can its capacitance tell you how heavily the junction is doped?</p>
+<p><b>Guess first.</b> More reverse voltage: more capacitance or less?</p>
+
+<p><b>Run.</b> Open <a href="qucs_cv/junction_cv_line.sch">junction_cv_line.sch</a> in Qucs-S, press F2.</p>
+<p><img src="screenshots/12_qucs_cv_line.png" width="640" alt="diode circuit and its capacitance against reverse voltage"></p>
+
+<p>Now plot 1/C<sup>2</sup> against the voltage. It is a straight line.</p>
+<p><img src="qucs_cv/plots/inv_c2.png" width="520" alt="1/C squared against reverse voltage, a straight line crossing zero at minus Vbi"></p>
+
+<p><b>Check by hand.</b> 1/C<sup>2</sup> = 2(V<sub>bi</sub> + V<sub>R</sub>)/(q&epsilon;N A<sup>2</sup>). The slope gives N, the crossing gives V<sub>bi</sub>.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>read from the line</th><th>what we built</th></tr>
+<tr><td>V<sub>bi</sub></td><td>0.775 V</td><td>0.775 V</td></tr>
+<tr><td>doping N</td><td>9.10e15 cm<sup>-3</sup></td><td>9.09e15 cm<sup>-3</sup> (mostly the lightly doped n side)</td></tr>
+</table>
+<p>This is how real labs measure doping. <a href="qucs_cv/junction_cv.sch">junction_cv.sch</a> does it the lab way, with a small 1 MHz signal.</p>
+
+<p><b>Try.</b> Double the doping in your head. Steeper or flatter line?</p>
+
+<hr>
+
+<h2 id="d">Experiment D: abrupt or graded, read it from the slope</h2>
+
+<p><b>Question.</b> Same diode, but the doping changes gradually across the junction instead of in one step. Does the capacitance notice?</p>
+
+<p><b>Run.</b> Open <a href="qucs_graded/graded_M050.sch">graded_M050.sch</a> (abrupt) and <a href="qucs_graded/graded_M033.sch">graded_M033.sch</a> (graded), press F2 in each.</p>
+<p><img src="screenshots/13_qucs_graded_M050.png" width="560" alt="abrupt junction circuit, M = 0.5, and its C-V curve"></p>
+<p><img src="screenshots/14_qucs_graded_M033.png" width="560" alt="graded junction circuit, M = 0.33, and its C-V curve"></p>
+
+<p>On a log-log plot both become straight lines.</p>
+<p><img src="qucs_graded/plots/loglog.png" width="520" alt="log C against log voltage, slopes minus one half and minus one third"></p>
+
+<p><b>Check by hand.</b> Abrupt: C goes as V<sup>-1/2</sup>. Linearly graded: the charge grows as W<sup>2</sup>, so C goes as V<sup>-1/3</sup>.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>slope expected</th><th>slope from Qucs-S</th></tr>
+<tr><td>abrupt (M = 0.5)</td><td>-1/2</td><td>-0.500</td></tr>
+<tr><td>graded (M = 0.33)</td><td>-1/3</td><td>-0.330</td></tr>
+</table>
+<p>The grading coefficient M in every SPICE diode model is exactly this.</p>
+
+<hr>
+
+<h2 id="where">What runs where</h2>
+<table border="1" cellpadding="4">
+<tr><th>Part</th><th>Where it runs</th></tr>
+<tr><td>Experiment A (Qucs-S)</td><td>Desktop app: open the file, press F2</td></tr>
+<tr><td>Experiment B (DEVSIM notebook)</td><td>Google Colab in a browser, or Jupyter on a laptop</td></tr>
+<tr><td>Experiment B (DEVSIM script)</td><td>Terminal: python pn_junction.py</td></tr>
+<tr><td>Experiments C and D (Qucs-S)</td><td>Desktop app: open the file, press F2</td></tr>
+<tr><td>Same BJT circuit as a netlist (optional)</td><td>Terminal: ngspice -b bjt_early_effect.cir</td></tr>
+</table>
+
+<hr>
+
+<h2 id="files">Files in this folder</h2>
+<ul>
+<li><a href="README.md">README.md</a>: how to open and rerun everything</li>
+<li><a href="qucs/">qucs/</a>: the two Qucs-S schematics, their results, the ngspice netlist and the plotting script</li>
+<li><a href="devsim/">devsim/</a>: the notebook, the script and the plots</li>
+<li><a href="qucs_cv/">qucs_cv/</a> and <a href="qucs_graded/">qucs_graded/</a>: the capacitance schematics, scripts and plots</li>
+<li><a href="screenshots/">screenshots/</a>: the step-by-step screenshots, numbered in order</li>
+<li><a href="First_Look_Hands_on.pdf">First_Look_Hands_on.pdf</a>: this page as a PDF (and a dark copy)</li>
+</ul>
+
+<hr>
+
+<h2 id="refs">References</h2>
+<ol>
+<li>Qucs-S home page and downloads: <a href="https://ra3xdh.github.io/">https://ra3xdh.github.io/</a></li>
+<li>Qucs-S 26.2.0 release files: <a href="https://github.com/ra3xdh/qucs_s/releases/tag/26.2.0">https://github.com/ra3xdh/qucs_s/releases/tag/26.2.0</a></li>
+<li>Qucs-S getting-started tutorial (PDF): <a href="https://ra3xdh.github.io/pdf/qucs_s_tutorial.pdf">https://ra3xdh.github.io/pdf/qucs_s_tutorial.pdf</a></li>
+<li>DEVSIM on PyPI: <a href="https://pypi.org/project/devsim/">https://pypi.org/project/devsim/</a></li>
+<li>DEVSIM 1D diode example: <a href="https://github.com/devsim/devsim/blob/main/examples/diode/diode_1d.py">https://github.com/devsim/devsim/blob/main/examples/diode/diode_1d.py</a></li>
+<li>Google Colab: <a href="https://colab.research.google.com/">https://colab.research.google.com/</a></li>
+<li>S. M. Sze and K. K. Ng, Physics of Semiconductor Devices, 3rd ed., Wiley, 2007 (abrupt junction, depletion approximation).</li>
+<li>ngspice: <a href="https://ngspice.sourceforge.io/">https://ngspice.sourceforge.io/</a></li>
+<li>B. G. Streetman and S. K. Banerjee, Solid State Electronic Devices, 7th ed., Pearson (pn junction and BJT chapters).</li>
+</ol>
+
+</body>
+</html>

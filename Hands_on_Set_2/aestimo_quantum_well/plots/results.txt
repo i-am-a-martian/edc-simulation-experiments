@@ -1,0 +1,12 @@
+band edges (10 nm run): well gap 1.422 eV, barrier gap 1.818 eV, dEc = 257 meV, dEv = 138 meV
+
+ L (nm)  E1-Ec Aestimo  finite well  infinite well  E1-HH1 (eV)  lambda (nm)
+      3       128.8 meV    127.6 meV      623.6 meV        1.596        776.8
+      4        98.5 meV     97.7 meV      350.8 meV        1.552        798.6
+      5        77.4 meV     76.7 meV      224.5 meV        1.523        814.0
+      6        62.2 meV     61.7 meV      155.9 meV        1.502        825.2
+      8        42.6 meV     42.3 meV       87.7 meV        1.476        839.8
+     10        31.0 meV     30.8 meV       56.1 meV        1.461        848.5
+     12        23.5 meV     23.4 meV       39.0 meV        1.452        854.1
+     15        16.5 meV     16.4 meV       24.9 meV        1.443        859.4
+     20        10.2 meV     10.2 meV       14.0 meV        1.435        864.1

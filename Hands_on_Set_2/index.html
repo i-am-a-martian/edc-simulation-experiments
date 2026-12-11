@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hands-on set 2</title>
+</head>
+<body>
+
+<h1>Hands-on set 2</h1>
+
+<p>One well, then two, then many. Then design real devices with them. Tool: Aestimo (free, <code>pip install aestimo</code>).</p>
+
+<h2>Contents</h2>
+<ol>
+<li><a href="#qw">One well: squeeze it, change the colour</a></li>
+<li><a href="#dw">Two wells: one level becomes two</a></li>
+<li><a href="#sl">Many wells: levels become a band</a></li>
+<li><a href="#laser">Design an 850 nm laser</a></li>
+<li><a href="#ir">Design a detector for body heat</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+
+<hr>
+
+<h2 id="qw">1. One well: squeeze it, change the colour</h2>
+
+<p><b>Question.</b> A thin GaAs layer between AlGaAs barriers traps electrons. What happens to the light it gives out when you make it thinner?</p>
+<p><b>Guess first.</b> Longer or shorter wavelength?</p>
+
+<p><b>Run.</b> Open <a href="aestimo_quantum_well/qw.py">qw.py</a>, set <code>WELL</code>, run <code>aestimo -i qw.py</code>. Or run <code>python sweep_widths.py</code> for the whole curve.</p>
+
+<p><img src="aestimo_quantum_well/plots/well_10nm.png" width="560" alt="10 nm well with its electron and hole levels"></p>
+<p><img src="aestimo_quantum_well/plots/width_sweep.png" width="560" alt="emission wavelength against well width"></p>
+
+<p><b>Check by hand.</b> Solve the finite-well equation for the first electron level and compare.</p>
+<table border="1" cellpadding="4">
+<tr><th>Well</th><th>Aestimo</th><th>Finite well (paper)</th><th>Particle in a box</th></tr>
+<tr><td>5 nm</td><td>77 meV</td><td>77 meV</td><td>225 meV</td></tr>
+<tr><td>10 nm</td><td>31 meV</td><td>31 meV</td><td>56 meV</td></tr>
+<tr><td>20 nm</td><td>10 meV</td><td>10 meV</td><td>14 meV</td></tr>
+</table>
+<p>The box is too high because a real wavefunction leaks into the barriers.</p>
+
+<p><b>Try.</b> Change the barrier to Al<sub>0.2</sub> (alloy 0.2). Deeper or shallower well? Note: GaAs wells glow in the near infrared (770 to 865 nm here). Blue LEDs use InGaN.</p>
+
+<hr>
+
+<h2 id="dw">2. Two wells: one level becomes two</h2>
+
+<p><b>Question.</b> Put two identical 5 nm wells side by side. Each alone has one level at 77 meV. What happens as the wall between them gets thinner?</p>
+<p><b>Guess first.</b> Same level, or something new?</p>
+
+<p><b>Run.</b> Open <a href="aestimo_double_well/dw.py">dw.py</a>, set <code>BARRIER</code>, run <code>aestimo -i dw.py</code>. Or <code>python sweep_barrier.py</code> for all widths.</p>
+
+<p><img src="aestimo_double_well/plots/double_well_2nm.png" width="560" alt="double well with a 2 nm middle barrier, two levels and their wavefunctions"></p>
+<p>The level splits. E1 is the same sign in both wells, E2 flips sign. Same idea as two atoms making a molecule.</p>
+
+<p><img src="aestimo_double_well/plots/splitting_vs_barrier.png" width="520" alt="splitting against middle barrier width on a log scale"></p>
+
+<p><b>Check by hand.</b> The splitting comes from tunnelling through the middle wall, so it should fall as e<sup>-&kappa;b</sup>, with &kappa; = &radic;(2m*(V<sub>0</sub> - E<sub>1</sub>))/&#295;.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>per nm</th></tr>
+<tr><td>&kappa; on paper (V<sub>0</sub> = 257 meV, E<sub>1</sub> = 77 meV, m* = 0.092)</td><td>0.658</td></tr>
+<tr><td>slope of the Aestimo points</td><td>0.663</td></tr>
+</table>
+
+<p><b>Try.</b> Make one well 6 nm and keep the other 5 nm. Does the splitting survive?</p>
+
+
+<hr>
+
+<h2 id="sl">3. Many wells: levels become a band</h2>
+
+<p><b>Question.</b> Keep adding identical wells, 2 nm apart. Where do the levels go?</p>
+<p><b>Guess first.</b> How many levels for 10 wells?</p>
+
+<p><b>Run.</b> Open <a href="aestimo_superlattice/sl.py">sl.py</a>, set <code>NWELLS</code>, run <code>aestimo -i sl.py</code>. Or <code>python sweep_wells.py</code>.</p>
+
+<p><img src="aestimo_superlattice/plots/levels_vs_wells.png" width="520" alt="levels for 1, 2, 3, 5 and 10 wells inside the grey band"></p>
+<p>N wells give N levels, and they pack into a fixed range: a band. This is how energy bands form in a crystal.</p>
+
+<p><img src="aestimo_superlattice/plots/superlattice_10.png" width="560" alt="10-well structure with its 10 levels"></p>
+
+<p><b>Check by hand.</b> The Kronig-Penney equation for an endless row of wells gives the band edges.</p>
+<table border="1" cellpadding="4">
+<tr><th></th><th>bottom</th><th>top</th><th>width</th></tr>
+<tr><td>Kronig-Penney (paper)</td><td>55 meV</td><td>107 meV</td><td>52 meV</td></tr>
+<tr><td>10 wells (Aestimo)</td><td>56 meV</td><td>106 meV</td><td>49 meV</td></tr>
+</table>
+<p>All 10 levels sit inside the band. More wells would fill it completely.</p>
+
+<p><b>Try.</b> Make the barriers 4 nm. Wider or narrower band? Why?</p>
+
+
+<hr>
+
+<h2 id="laser">4. Design an 850 nm laser</h2>
+
+<p><b>Task.</b> Fibre links inside data centres use 850 nm lasers made from GaAs wells. Find the well width that gives 850 nm.</p>
+<p><b>Run.</b> <a href="aestimo_laser_850/laser.py">laser.py</a> starts at 6 nm. Change <code>WELL</code>, run, read the light, repeat. Wavelength = 1240 / (E1 - HH1) in nm and meV.</p>
+<p><img src="aestimo_laser_850/plots/target_850.png" width="520" alt="wavelength against well width crossing 850 nm at 10.5 nm"></p>
+<p><img src="aestimo_laser_850/plots/design_well.png" width="520" alt="the 10.5 nm design well with its two levels"></p>
+<table border="1" cellpadding="4">
+<tr><th>10.5 nm well</th><th>E1</th><th>HH1</th><th>light</th></tr>
+<tr><td>Aestimo</td><td>28.8 meV</td><td>7.3 meV</td><td>850.1 nm</td></tr>
+<tr><td>finite well on paper</td><td>28.6 meV</td><td>7.3 meV</td><td>850.2 nm</td></tr>
+</table>
+<p>Near the answer, 1 nm of width moves the light by about 3 nm. Real lasers sit a few nm redder (excitons, heating).</p>
+
+<hr>
+
+<h2 id="ir">5. Design a detector for body heat</h2>
+
+<p><b>Task.</b> Thermal cameras see 8 to 12 um. That is far less energy than the GaAs gap. Use the jump from E1 to E2 inside the conduction band instead, and aim for 10 um (124 meV). E2 must stay inside the well.</p>
+<p><b>Idea.</b> In a narrower well every level moves up, but E2 moves up faster than E1, so the gap E2 - E1 grows.<br>
+<b>How to start.</b> Run at 6 nm, read E1 and E2 (meV), work out 1240 / (E2 - E1) to get the wavelength in um.<br>
+Wavelength too short: widen the well. E2 above the barrier top: raise <code>ALUMINIUM</code>.</p>
+<p><b>Run.</b> <a href="aestimo_ir_detector/detector.py">detector.py</a>: tune <code>WELL</code> and <code>ALUMINIUM</code>.</p>
+<p><img src="aestimo_ir_detector/plots/isb_wavelength.png" width="520" alt="absorbed wavelength against width for three aluminium fractions, thermal band shaded"></p>
+<p><img src="aestimo_ir_detector/plots/design_well.png" width="520" alt="the design well with E1, E2 and the 10 um jump"></p>
+<table border="1" cellpadding="4">
+<tr><th>7.3 nm well, Al<sub>0.25</sub></th><th>E1</th><th>E2</th><th>E2 - E1</th><th>light</th></tr>
+<tr><td>Aestimo</td><td>45.7 meV</td><td>169.5 meV</td><td>123.8 meV</td><td>10.0 um</td></tr>
+<tr><td>finite well on paper</td><td>45.4 meV</td><td>168.4 meV</td><td>123.0 meV</td><td>10.1 um</td></tr>
+</table>
+<p>Too narrow and E2 pops out of the well (no point drawn). These are real devices: quantum-well infrared photodetectors.</p>
+
+<hr>
+
+<h2 id="refs">References</h2>
+<ol>
+<li>Aestimo 1D: <a href="https://github.com/aestimosolver/aestimo">https://github.com/aestimosolver/aestimo</a>, <a href="https://pypi.org/project/aestimo/">https://pypi.org/project/aestimo/</a></li>
+<li>R. Dingle, W. Wiegmann and C. H. Henry, Phys. Rev. Lett. 33, 827 (1974), quantum states in thin GaAs layers.</li>
+<li>R. de L. Kronig and W. G. Penney, Proc. R. Soc. Lond. A 130, 499 (1931).</li>
+<li>G. Bastard, Wave Mechanics Applied to Semiconductor Heterostructures, Les Editions de Physique, 1988 (finite well and superlattice equations).</li>
+<li>B. G. Streetman and S. K. Banerjee, Solid State Electronic Devices, 7th ed., Pearson (energy bands, heterojunctions).</li>
+</ol>
+
+</body>
+</html>

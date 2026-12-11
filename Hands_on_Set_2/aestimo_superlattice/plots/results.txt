@@ -1,0 +1,31 @@
+GaAs well 5 nm, Al0.3Ga0.7As barrier 2 nm, dEc = 257.1 meV (from potential file)
+energies in meV above the GaAs conduction band edge
+
+  N  band width  levels (Aestimo)
+  1         0.0    77.4
+  2        24.8    65.5   90.3
+  3        35.4    61.1   76.5   96.6
+  5        44.0    58.0   65.1   76.2   89.6  102.0
+ 10        49.2    56.3   58.4   61.9   66.7   72.6   79.4   86.8   94.2  100.8  105.5
+
+own finite-difference check (same structure, 0.01 nm grid)
+  1         0.0    76.7
+  2        24.7    64.9   89.6
+  3        35.2    60.6   75.9   95.8
+  5        43.7    57.5   64.6   75.6   89.0  101.3
+ 10        49.1    55.8   57.9   61.4   66.2   72.1   78.9   86.2   93.6  100.2  104.9
+
+Kronig-Penney, infinite superlattice (a = 5 nm, b = 2 nm, BenDaniel-Duke)
+  first band:   55.1 to 106.6 meV, width 51.5 meV
+  second band starts at 238.8 meV (barrier top 257.1 meV)
+  single 5 nm well (exact): 76.7 meV
+  barrier    4 nm: band 70.55 to 83.82 meV
+  barrier    8 nm: band 76.28 to 77.23 meV
+  barrier   15 nm: band 76.75 to 76.75 meV
+  (thicker barriers squeeze the band onto the single-well level, as they should)
+
+10 wells inside the KP band (3 meV allowance): yes
+10-well spread 49.2 meV against KP width 51.5 meV (96 percent)
+tight-binding estimate for N wells: spread = W cos(pi/(N+1)), for N = 10: 49.4 meV
+all levels found lie below the second band (238.8 meV): yes
+10 wells, states 11 and 12 (run with subnumber_e = 12): 242.1, 248.2 meV (second band region)

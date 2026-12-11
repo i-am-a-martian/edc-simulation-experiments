@@ -1,0 +1,18 @@
+GaAs Ec = 0.9245 eV, AlGaAs Ec = 1.1816 eV, V0 = 257.1 meV
+isolated 5 nm well: E1 = 77.4 meV above GaAs Ec (Aestimo), 76.7 meV (exact)
+energies below in meV above GaAs Ec; 'exact' = matching equations solved by hand
+
+b (nm)      E1      E2      dE  (E1+E2)/2  dE exact
+     1   54.25  102.20  47.951      78.22    47.550
+     2   65.46   90.31  24.849      77.88    24.693
+     3   71.17   83.98  12.815      77.58    12.764
+     4   74.14   80.74   6.605      77.44     6.595
+     6   76.49   78.24   1.756      77.37     1.762
+     8   77.12   77.59   0.467      77.35     0.471
+    10   77.28   77.41   0.124      77.35     0.126
+
+tunnelling check: dE ~ exp(-kappa b)
+kappa = sqrt(m_b (V0 - E1_single) / 0.0380998) = 0.658 per nm
+fit of ln(dE) vs b over 3 to 10 nm: slope = -0.663 per nm
+slope / (-kappa) = 1.006
+local slope between neighbours (per nm): 1-2: -0.657, 2-3: -0.662, 3-4: -0.663, 4-6: -0.662, 6-8: -0.662, 8-10: -0.663

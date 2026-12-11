@@ -1,0 +1,18 @@
+Junction capacitance from the Qucs-S / ngspice run
+data file: runs/gui_dataset/junction_cv.dat.ngspice
+AC test signal: 10 mV at 1 MHz, VR from 0 V to 5 V in 51 steps
+
+Straight-line fit of 1/C^2 against VR:
+  slope     = 1.3962e+23 1/(F^2 V)
+  intercept = 1.0821e+23 1/F^2 (at VR = 0)
+
+Vbi read back = intercept / slope = 0.7750 V   (diode model VJ = 0.775 V, junction Vbi = 0.7749 V)
+N read back   = 2 / (q eps A^2 slope) = 9.098e+15 cm^-3   (expected NA ND/(NA+ND) = 9.091e+15 cm^-3)
+  difference 0.08 %, which comes from rounding CJO to 3.04 pF and VJ to 0.775 V in the model.
+  N is close to ND = 1e16 cm^-3: the C-V line measures the lightly doped side, where the depletion region mostly lies.
+
+C at VR = 0 V = 3.0400 pF   (CJO in the model = 3.04 pF)
+C at VR = 5 V = 1.1136 pF
+largest difference from C = CJO / sqrt(1 + VR/VJ) over all points: 4.29e-11 %
+
+constants used: q = 1.602e-19 C, eps = 11.1 x 8.854e-14 F/cm, A = 0.0001 cm^2

@@ -1,0 +1,32 @@
+NA = 1.0e+17 cm^-3, ND = 1.0e+16 cm^-3, T = 300 K, ni = 1e+10 cm^-3, eps_r = 11.1
+
+Quantity                          Hand formula      DEVSIM   Diff %
+Built-in voltage Vbi (V)                0.7749      0.7749      0.0
+Depletion width W (um)                  0.3235      0.3125     -3.4
+W using Vbi - 2kT/q (um)                0.3125      0.3125     -0.0
+Depletion on n side xn (um)             0.2941       0.284     -3.4
+Peak field Emax (kV/cm)                   47.9       46.54     -2.9
+Emax using Vbi - 2kT/q (kV/cm)           46.28       46.54      0.6
+W with ND doubled (um)                  0.2417      0.2335     -3.4
+
+The simple depletion formula ignores the carrier tails at the depletion edges.
+Replacing Vbi by Vbi - 2kT/q (a standard correction) accounts for them.
+
+Forward I-V (anode current density)
+V = 0.00 V   J = 0.000e+00 A/cm^2
+V = 0.05 V   J = 3.789e-07 A/cm^2
+V = 0.10 V   J = 1.344e-06 A/cm^2
+V = 0.15 V   J = 3.985e-06 A/cm^2
+V = 0.20 V   J = 1.137e-05 A/cm^2
+V = 0.25 V   J = 3.241e-05 A/cm^2
+V = 0.30 V   J = 9.435e-05 A/cm^2
+V = 0.35 V   J = 2.883e-04 A/cm^2
+V = 0.40 V   J = 9.650e-04 A/cm^2
+V = 0.45 V   J = 3.732e-03 A/cm^2
+V = 0.50 V   J = 1.724e-02 A/cm^2
+V = 0.55 V   J = 9.327e-02 A/cm^2
+V = 0.60 V   J = 5.538e-01 A/cm^2
+V = 0.65 V   J = 3.214e+00 A/cm^2
+V = 0.70 V   J = 1.470e+01 A/cm^2
+V = 0.75 V   J = 4.704e+01 A/cm^2
+V = 0.80 V   J = 1.133e+02 A/cm^2
