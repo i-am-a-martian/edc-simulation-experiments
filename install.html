@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How to install</title>
+</head>
+<body>
+
+<h1>How to install</h1>
+
+<p>Everything here is free. You need two things: Qucs-S (a desktop app) and Python (for DEVSIM and Aestimo). Plan about 20 minutes the first time.</p>
+
+<h2>Contents</h2>
+<ol>
+<li><a href="#qucs">Qucs-S</a></li>
+<li><a href="#python">Python</a></li>
+<li><a href="#tools">DEVSIM and Aestimo</a></li>
+<li><a href="#run">Run your first experiment</a></li>
+<li><a href="#problems">If something goes wrong</a></li>
+</ol>
+
+<hr>
+
+<h2 id="qucs">1. Qucs-S</h2>
+
+<p><b>Windows</b></p>
+<ol>
+<li>Go to <a href="https://ra3xdh.github.io/">ra3xdh.github.io</a> and follow the download link for version 26.2.0 (the files are listed under "Assets" at the bottom of the release page).</li>
+<li>Download <code>Qucs-S-26.2.0-win64-setup.exe</code> and run it. Click through with the defaults.</li>
+<li>That is all: the Windows installer already includes ngspice, the simulator Qucs-S uses.</li>
+</ol>
+
+<p><b>Mac</b></p>
+<ol>
+<li>From the same release page, download <code>Qucs-S-26.2.0-macOS.dmg</code> (Apple silicon) or <code>Qucs-S-26.2.0-macOSX-x86_64.dmg</code> (Intel).</li>
+<li>Open it and drag Qucs-S to Applications.</li>
+<li>The first time, right-click Qucs-S in Applications and choose Open, then Open again. (Mac blocks apps from outside the App Store on a normal double-click.)</li>
+<li>The Mac version does not include ngspice. Install <a href="https://brew.sh">Homebrew</a> if you do not have it, then in Terminal: <code>brew install ngspice</code>. This can take several minutes.</li>
+</ol>
+
+<p><b>Linux</b></p>
+<ol>
+<li>Download <code>Qucs-S-26.2.0-linux-x86_64.AppImage</code>, make it executable (<code>chmod +x</code>) and run it.</li>
+<li>Install ngspice from your package manager, for example <code>sudo apt install ngspice</code>.</li>
+</ol>
+
+<p><b>Then, on any system:</b> open Qucs-S and set the simulator box at the right end of the toolbar to <b>Ngspice</b>.</p>
+
+<hr>
+
+<h2 id="python">2. Python</h2>
+
+<p>Use Python 3.9 or newer (tested with 3.12). Check what you have: open a terminal and type <code>python --version</code> (Windows) or <code>python3 --version</code> (Mac, Linux).</p>
+<ul>
+<li><b>Open a terminal:</b> Windows: press Start, type <code>PowerShell</code>. Mac: open Terminal from Applications, Utilities.</li>
+<li><b>No Python yet?</b> Download it from <a href="https://www.python.org/downloads/">python.org</a>. On Windows, tick <b>"Add python.exe to PATH"</b> on the first screen of the installer.</li>
+</ul>
+
+<hr>
+
+<h2 id="tools">3. DEVSIM and Aestimo</h2>
+
+<p>Make a folder for the course (for example <code>edc</code>), open a terminal in it, and make a private Python space for it (a "virtual environment"), so nothing touches the rest of your computer.</p>
+
+<p><b>Windows (PowerShell)</b></p>
+<pre>cd edc
+python -m venv .venv
+.venv\Scripts\activate
+pip install devsim mkl aestimo numpy matplotlib</pre>
+
+<p><b>Mac or Linux (Terminal)</b></p>
+<pre>cd edc
+python3 -m venv .venv
+source .venv/bin/activate
+pip install devsim aestimo numpy matplotlib</pre>
+
+<ul>
+<li><b>Linux:</b> add <code>mkl</code> to the last line, as on Windows (DEVSIM needs a maths library).</li>
+<li><b>Mac on macOS 14:</b> use <code>pip install "devsim==2.11.0" aestimo numpy matplotlib</code> (newer DEVSIM needs macOS 15).</li>
+<li><b>Older Intel Mac:</b> DEVSIM has no build for it. Run the DEVSIM notebook in <a href="https://colab.research.google.com/">Google Colab</a> instead: File, Upload notebook, then Runtime, Run all. Its first cell installs DEVSIM.</li>
+<li>Each time you come back, open a terminal in the folder and run the <code>activate</code> line again.</li>
+</ul>
+
+<p><b>Check:</b> with the environment active, these should run without an error:</p>
+<pre>python -c "import devsim"
+aestimo --help</pre>
+
+<hr>
+
+<h2 id="run">4. Run your first experiment</h2>
+
+<ul>
+<li><b>Qucs-S:</b> download <a href="First_Look_Hands_on/qucs/bjt_early_effect_VAF50.sch">bjt_early_effect_VAF50.sch</a>, open it in Qucs-S, press F2. Output curves should appear next to the circuit.</li>
+<li><b>DEVSIM:</b> download <a href="First_Look_Hands_on/devsim/pn_junction.py">pn_junction.py</a> into your folder and run <code>python pn_junction.py</code>. Plots appear in a new <code>plots</code> folder.</li>
+<li><b>Aestimo:</b> download <a href="Hands_on_Set_2/aestimo_quantum_well/qw.py">qw.py</a> and run <code>aestimo -i qw.py</code>. Results appear in a new <code>qw_output</code> folder.</li>
+</ul>
+
+<hr>
+
+<h2 id="problems">5. If something goes wrong</h2>
+
+<ul>
+<li><b>"python is not recognised"</b> (Windows): Python is not on PATH. Run the python.org installer again and tick "Add python.exe to PATH".</li>
+<li><b>Qucs-S runs but the graph stays empty</b> (Mac): ngspice is missing. Run <code>brew install ngspice</code>, then restart Qucs-S.</li>
+<li><b>Graph empty or an error after F2</b> (any system): check the simulator box on the toolbar says Ngspice, not Qucsator.</li>
+<li><b>"No matching distribution found for devsim":</b> your Mac or Python is not supported. Use the macOS 14 line above, or Colab.</li>
+<li><b>"aestimo: command not found":</b> the environment is not active. Run the <code>activate</code> line first.</li>
+</ul>
+
+<p><a href="index.html#do">Back to the experiments</a></p>
+
+</body>
+</html>
