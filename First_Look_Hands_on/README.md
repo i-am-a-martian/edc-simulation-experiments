@@ -9,7 +9,7 @@ Four short experiments that move a student from watching a device to investigati
 | Hand check | VA read back from the slope: 49.3 V (set 50 V), 199.3 V (set 200 V) | Vbi exact; W within 3.4 %, and exact with the Vbi - 2kT/q correction |
 | Time | about 30 minutes | about 30 minutes |
 
-**Start here:** open `index.html` in a browser. It walks through both experiments with screenshots, plots and "now try this" extensions. `First_Look_Hands_on.pdf` is the same page for printing (`_dark.pdf` for a dark copy).
+**Start here:** open `index.html` in a browser. It walks through both experiments with screenshots, plots and "now try this" extensions. `First_Look_Hands_on.pdf` is the same page for printing.
 
 ## The student route
 
@@ -59,7 +59,6 @@ The terminal is only a backup.
 index.html                         start here
 README.md                          this file
 First_Look_Hands_on.pdf            the page as a PDF
-First_Look_Hands_on_dark.pdf       dark copy
 qucs/
   bjt_early_effect_VAF50.sch       Qucs-S schematic, VAF = 50 V
   bjt_early_effect_VAF200.sch      Qucs-S schematic, VAF = 200 V

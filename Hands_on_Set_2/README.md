@@ -1,6 +1,6 @@
 # Hands-on set 2: quantum wells and devices
 
-Start here: open `index.html` in a browser. `Hands_on_Set_2.pdf` is the same page for printing (`_dark.pdf` for a dark copy).
+Start here: open `index.html` in a browser. `Hands_on_Set_2.pdf` is the same page for printing.
 
 | # | Experiment | Folder | Hand check |
 |---|---|---|---|
@@ -46,7 +46,7 @@ On a Mac without a display set, prefix Aestimo runs with `MPLBACKEND=Agg`. Each 
 
 1. Run each folder's sweep script (table above). Together they take about 10 minutes.
 2. Open `index.html`. The page reads the plots straight from each folder.
-3. Remake the PDFs from the page (light and dark copy).
+3. Remake the PDF from the page.
 
 ## How the results were checked
 
