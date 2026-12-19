@@ -11,8 +11,9 @@ WEEK ENDING 18 DEC 2026
   (to use the tool on a real question). The work is split equally
   among six TAs, with four weekly deadlines: 18 Dec, 25 Dec, 1 Jan
   and 8 Jan.
-- Two demos built by the team, on the demos page under Bipolar
-  transistors: Transistor action, and Early effect.
+- Two demos built by the team, at the top of the demos page:
+  Transistor action, and Early effect.
+- Demos page now in the same plain format as the home page.
 - Qucs-S first run (the current through a diode) added to the install
   page, with pictures and the finished circuit file.
 
