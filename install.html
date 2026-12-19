@@ -46,6 +46,16 @@
 
 <p><b>Then, on any system:</b> open Qucs-S and set the simulator box at the right end of the toolbar to <b>Ngspice</b>.</p>
 
+<p><b>First run: the current through a diode.</b> About 5 minutes, to check that everything works.</p>
+<ol>
+<li>From the Components tab, place a dc Voltage Source, a Diode, a Current Probe between them, and two grounds (Ctrl+G). Join them with wires (Ctrl+W).</li>
+<li>Place a dc simulation and a Parameter sweep. In the sweep set: Simulation DC1, Sweep Parameter V1, Start 0, Stop 0.8, Number 81.<br>
+<img src="qucs_first_run/fig2_circuit.png" width="500" alt="The diode circuit with the sweep blocks"></li>
+<li>Press F2. Click Cartesian, click on the sheet, and double-click <code>sw1.i(vpr1)</code>. You get almost no current up to about 0.6 V, then a steep rise to about 27 mA at 0.8 V.<br>
+<img src="qucs_first_run/fig3_curve.png" width="500" alt="Diode current against voltage"></li>
+</ol>
+<p>Stuck? The finished circuit is <a href="qucs_first_run/diode_first_run.sch">diode_first_run.sch</a>.</p>
+
 <hr>
 
 <h2 id="python">2. Python</h2>

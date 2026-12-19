@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transistor action</title>
+<style>
+  body { margin: 0; background: #fbfaf6; color: #222; font: 17px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 22px 18px 40px; }
+  h1 { font-size: 1.45em; font-weight: normal; margin: 0 0 4px; }
+  p.what { margin: 0 0 14px; color: #444; }
+  .plot { width: 100%; border: 1px solid #c9c4b8; background: #fff; margin: 6px 0 4px; }
+  .controls { margin: 12px 0 6px; }
+  .ctl { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+  .ctl label { min-width: 9.5em; }
+  .ctl input[type=range] { flex: 1; min-width: 160px; accent-color: #2a5d9f; }
+  .ctl .val { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+  .readout { margin: 8px 0 14px; padding: 8px 12px; border-left: 3px solid #2a5d9f; background: #f3f1ea; }
+  .readout div { margin: 2px 0; }
+  .num { font-variant-numeric: tabular-nums; font-weight: bold; }
+  h2 { font-size: 1.05em; font-weight: bold; margin: 18px 0 4px; }
+  ul.notice { margin: 0; padding-left: 1.2em; }
+  footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #d8d3c7; font-size: 0.85em; color: #555; }
+</style>
+<style>
+  /* extras for the BJT demos 21, 22, 23 (added after the shared style) */
+  p.what { font-size: 1.05em; color: #222; }
+  p.cap { margin: 0 0 12px; font-size: 0.88em; color: #555; }
+  h2.plothead { font-size: 1em; font-weight: normal; color: #444; margin: 18px 0 0; }
+  .readout div { margin: 5px 0; }
+  .readout .say { color: #555; font-size: 0.93em; margin-top: 0; }
+  .readout .big { font-size: 1.1em; }
+  ol.try { margin: 0; padding-left: 1.4em; }
+  ol.try li { margin: 0 0 12px; }
+  ol.try details { margin-top: 3px; }
+  ol.try summary { cursor: pointer; color: #2a5d9f; }
+  ol.try details p { margin: 4px 0 0; padding: 6px 10px; background: #f3f1ea; border-left: 3px solid #c9c4b8; }
+  ul.notice li { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Transistor action</h1>
+  <p class="what">Slide VBE and watch the electron stream from emitter to collector grow. The base current stays small the whole time.</p>
+
+  <canvas id="dev" class="plot" role="img" aria-label="An npn transistor drawn as a bar: emitter, thin base, collector. A blue electron stream crosses from emitter to collector and a thin red arrow of holes enters the base."></canvas>
+  <p class="cap">Blue is electrons, red is holes. A wider arrow means more current (log scale). The IB arrow is drawn wider than its true share so you can see it. The small red arrow on the left: a few holes slip back from the base into the emitter.</p>
+
+  <div class="controls">
+    <div class="ctl">
+      <label for="VBE">Base-emitter voltage VBE</label>
+      <input type="range" id="VBE" min="0.30" max="0.75" step="0.01" value="0.60">
+      <span class="val" id="VBE_val"></span>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div class="big">Collector current IC = <span class="num" id="IC" data-value=""></span></div>
+    <div>Base current IB = <span class="num" id="IB" data-value=""></span></div>
+    <div>Emitter current IE = IC + IB = <span class="num" id="IE" data-value=""></span></div>
+    <div class="say">For every hole the base takes in, about <span class="num" id="gain" data-value=""></span> electrons reach the collector. That ratio IC/IB is the current gain β.</div>
+    <div class="say">Electrons waiting at the emitter edge of the base: n(0) = <span class="num" id="n0" data-value=""></span> per cm³. The base doping puts 10<sup>17</sup> holes per cm³ there, so these electrons are still a minority.</div>
+  </div>
+
+  <h2 class="plothead">Where the carriers are, from emitter to collector</h2>
+  <canvas id="plot1" class="plot"></canvas>
+  <p class="cap">The collector junction is held at 2 V reverse bias, so the neutral base is 0.543 µm wide.</p>
+  <div class="controls">
+    <div class="ctl">
+      <label for="lin">Linear scale for this plot</label>
+      <input type="checkbox" id="lin">
+    </div>
+  </div>
+
+  <h2 class="plothead">IC and IB for every VBE (the dots are where your slider is)</h2>
+  <canvas id="plot2" class="plot"></canvas>
+
+
+  <h2>What to notice</h2>
+  <ul class="notice">
+    <li>The emitter pushes electrons into the base. The base is thin, so almost all of them diffuse across before they meet a hole. The collector junction then sweeps them out.</li>
+    <li>The electrons pile up at the emitter side of the base and fall to zero at the collector side. The steeper that slope, the bigger IC.</li>
+    <li>IB has two small parts. Some holes replace the ones lost when electrons recombine in the base. Others slip back into the emitter. Together they are about 118 times smaller than IC.</li>
+    <li>Every 60 mV more VBE gives ten times more IC. The gain stays the same.</li>
+  </ul>
+
+  <footer>IC = q A Dn ni² [exp(VBE/VT) - 1] / (NB WB). Streetman and Banerjee, Ch 7; Neamen, Ch 12.</footer>
+</main>
+
+<script>
+/* ---------- shared helpers (keep this block the same in every demo) ---------- */
+const DEMO = {
+  kT_q: 0.02585, // thermal voltage at 300 K, volts
+
+  /* fmt(x, unit): engineering format, e.g. 1.23 mA */
+  fmt(x, unit, digits) {
+    digits = digits || 3;
+    if (!isFinite(x)) return '-';
+    if (x === 0) return '0 ' + unit;
+    const pre = [[1e-15,'f'],[1e-12,'p'],[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,''],[1e3,'k'],[1e6,'M']];
+    const a = Math.abs(x); let s = pre[0];
+    for (const p of pre) if (a >= p[0] * 0.9999) s = p;
+    return (x / s[0]).toPrecision(digits) + ' ' + s[1] + unit;
+  },
+
+  /* show(id, value, unit, digits): writes the text and the raw number (data-value) for checking */
+  show(id, value, unit, digits) {
+    const el = document.getElementById(id);
+    el.dataset.value = String(value);
+    el.textContent = unit === null ? String(value) : DEMO.fmt(value, unit, digits);
+  },
+
+  /* plot(canvas, cfg)
+     cfg = { xlim:[a,b], ylim:[a,b], logy:false, xlabel:'', ylabel:'', height:320,
+             bands:[{x0,x1,color,label}], curves:[{x:[],y:[],color,width,dash,label}],
+             points:[{x,y,color,label}], texts:[{x,y,text,color,align}] } */
+  plot(canvas, cfg) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = cfg.height || 320;
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const m = { l: 62, r: 14, t: 14, b: 44 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const ly = !!cfg.logy;
+    const ty = v => ly ? Math.log10(Math.max(v, 1e-300)) : v;
+    const y0 = ty(cfg.ylim[0]), y1 = ty(cfg.ylim[1]);
+    const X = x => m.l + (x - cfg.xlim[0]) / (cfg.xlim[1] - cfg.xlim[0]) * pw;
+    const Y = y => m.t + ph - (ty(y) - y0) / (y1 - y0) * ph;
+    c.font = '13px Georgia, serif'; c.lineJoin = 'round'; c.lineCap = 'round';
+
+    // shaded bands (regions)
+    (cfg.bands || []).forEach(b => {
+      c.fillStyle = b.color || 'rgba(0,0,0,0.05)';
+      const xa = Math.max(X(b.x0), m.l), xb = Math.min(X(b.x1), m.l + pw);
+      c.fillRect(xa, m.t, xb - xa, ph);
+      if (b.label) { c.fillStyle = '#555'; c.textAlign = 'center'; c.fillText(b.label, (xa + xb) / 2, m.t + 15); }
+    });
+
+    // ticks and grid
+    c.strokeStyle = '#e6e2d8'; c.fillStyle = '#444'; c.lineWidth = 1;
+    const xt = DEMO._ticks(cfg.xlim[0], cfg.xlim[1]);
+    c.textAlign = 'center';
+    xt.forEach(v => { const x = X(v); c.beginPath(); c.moveTo(x, m.t); c.lineTo(x, m.t + ph); c.stroke();
+      c.fillText(DEMO._lab(v), x, m.t + ph + 17); });
+    c.textAlign = 'right';
+    if (ly) {
+      for (let e = Math.ceil(y0); e <= Math.floor(y1); e++) { const y = m.t + ph - (e - y0) / (y1 - y0) * ph;
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke(); c.fillText('1e' + e, m.l - 6, y + 4); }
+    } else {
+      DEMO._ticks(cfg.ylim[0], cfg.ylim[1]).forEach(v => { const y = Y(v);
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke(); c.fillText(DEMO._lab(v), m.l - 6, y + 4); });
+    }
+    // axes box
+    c.strokeStyle = '#555'; c.strokeRect(m.l, m.t, pw, ph);
+    // labels
+    c.fillStyle = '#222'; c.textAlign = 'center';
+    c.fillText(cfg.xlabel || '', m.l + pw / 2, H - 8);
+    c.save(); c.translate(15, m.t + ph / 2); c.rotate(-Math.PI / 2); c.fillText(cfg.ylabel || '', 0, 0); c.restore();
+
+    // curves, clipped to the plot area
+    c.save(); c.beginPath(); c.rect(m.l, m.t, pw, ph); c.clip();
+    (cfg.curves || []).forEach(k => {
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); let on = false;
+      for (let i = 0; i < k.x.length; i++) {
+        const yv = k.y[i];
+        if (!isFinite(yv) || (ly && yv <= 0)) { on = false; continue; }
+        const px = X(k.x[i]), py = Y(yv);
+        if (!on) { c.moveTo(px, py); on = true; } else c.lineTo(px, py);
+      }
+      c.stroke(); c.setLineDash([]);
+    });
+    (cfg.points || []).forEach(p => {
+      c.fillStyle = p.color || '#b8352b'; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 2 * Math.PI); c.fill();
+      if (p.label) { c.fillStyle = '#222'; c.textAlign = 'left'; c.fillText(p.label, X(p.x) + 8, Y(p.y) - 8); }
+    });
+    (cfg.texts || []).forEach(t => {
+      c.fillStyle = t.color || '#222'; c.textAlign = t.align || 'left'; c.fillText(t.text, X(t.x), Y(t.y));
+    });
+    c.restore();
+
+    // legend
+    const named = (cfg.curves || []).filter(k => k.label);
+    named.forEach((k, i) => {
+      const lx = m.l + 10, lyy = m.t + 18 + i * 17;
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); c.moveTo(lx, lyy - 4); c.lineTo(lx + 22, lyy - 4); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#222'; c.textAlign = 'left'; c.fillText(k.label, lx + 28, lyy);
+    });
+  },
+  _ticks(a, b) {
+    const span = b - a, raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => span / s <= 7);
+    const out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toPrecision(12));
+    return out;
+  },
+  _lab(v) { return Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(0) : String(+v.toPrecision(4)); },
+
+  /* bind(ids, fn): calls fn on load, on every slider move and on resize */
+  bind(ids, fn) {
+    ids.forEach(id => document.getElementById(id).addEventListener('input', fn));
+    window.addEventListener('resize', fn); fn();
+  }
+};
+/* ---------- end of shared helpers ---------- */
+
+/* ---------- BJT demo extras (shared by demos 21, 22, 23; added after the shared helpers) ---------- */
+const BJT = {
+  SUP: '⁰¹²³⁴⁵⁶⁷⁸⁹',
+
+  /* html for x in powers of ten, e.g. 2.81 × 10<sup>15</sup> */
+  sciHTML(x, digits) {
+    const e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e);
+    return m.toFixed(digits === undefined ? 2 : digits) + ' × 10<sup>' + e + '</sup>';
+  },
+  /* "10" with a raised exponent, drawn on a canvas; align 'right' or 'center' at (x, y) */
+  pow10(c, e, x, y, align, size) {
+    size = size || 13;
+    const big = size + 'px Georgia, serif', small = Math.round(size * 0.75) + 'px Georgia, serif';
+    c.font = big; const wb = c.measureText('10').width;
+    c.font = small; const ws = c.measureText(String(e)).width;
+    const w = wb + ws + 1;
+    const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x : x - w;
+    c.textAlign = 'left';
+    c.font = big; c.fillText('10', x0, y);
+    c.font = small; c.fillText(String(e), x0 + wb + 1, y - size * 0.42);
+    c.font = big;
+  },
+
+  /* canvas set up for crisp drawing; returns the context and its size in CSS pixels */
+  setup(canvas, H) {
+    const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth;
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.font = '14px Georgia, serif';
+    return { c, W, H };
+  },
+
+  /* small fixed wobble so drawn shapes look hand-made but do not jitter between redraws */
+  wob(seed) { const s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return (s - Math.floor(s)) - 0.5; },
+  wline(c, pts, seed, amp) {
+    amp = amp === undefined ? 1.1 : amp;
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    let k = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 18));
+      for (let j = 1; j <= n; j++) {
+        const t = j / n, last = (j === n);
+        const dx = last ? 0 : BJT.wob(seed + k * 1.7) * amp, dy = last ? 0 : BJT.wob(seed + k * 3.1 + 9) * amp;
+        c.lineTo(x0 + (x1 - x0) * t + dx, y0 + (y1 - y0) * t + dy); k++;
+      }
+    }
+  },
+  wrect(c, x, y, w, h, fill, stroke, seed) {
+    BJT.wline(c, [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], seed || 1);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.4; c.stroke(); }
+  },
+  /* straight arrow of a given shaft width from (x0, y0) to the tip (x1, y1) */
+  arrow(c, x0, y0, x1, y1, w, color) {
+    const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    const hl = Math.min(L * 0.6, 8 + w * 0.9), hw = w / 2 + 5 + w * 0.25;
+    const bx = x1 - ux * hl, by = y1 - uy * hl, nx = -uy, ny = ux;
+    c.fillStyle = color; c.beginPath();
+    c.moveTo(x0 + nx * w / 2, y0 + ny * w / 2); c.lineTo(bx + nx * w / 2, by + ny * w / 2);
+    c.lineTo(bx + nx * hw, by + ny * hw); c.lineTo(x1, y1); c.lineTo(bx - nx * hw, by - ny * hw);
+    c.lineTo(bx - nx * w / 2, by - ny * w / 2); c.lineTo(x0 - nx * w / 2, y0 - ny * w / 2);
+    c.closePath(); c.fill();
+  },
+  text(c, s, x, y, color, align, font) {
+    c.fillStyle = color || '#222'; c.textAlign = align || 'left'; c.font = font || '14px Georgia, serif';
+    c.fillText(s, x, y);
+  },
+
+  ticks(a, b) {
+    const span = b - a, raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => span / s <= 7);
+    const out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toPrecision(12));
+    return out;
+  },
+  lab(v) { return String(+v.toPrecision(4)); },
+
+  /* plot(canvas, cfg): like DEMO.plot, with log axes labelled 10^n (only every few decades
+     when there are many), units in the axis labels, and labelled points.
+     extra cfg: legendAt 'tl' (default), 'tr' or 'br'; texts may carry font;
+     logStep (label every n decades) and logFmt(e) (own label text, e.g. '1 mA') */
+  plot(canvas, cfg) {
+    const H = cfg.height || 320, { c, W } = BJT.setup(canvas, H);
+    const narrow = W < 500;
+    const m = { l: cfg.logFmt ? 56 : narrow ? 52 : 60, r: 14, t: 14, b: 46 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const ly = !!cfg.logy;
+    const ty = v => ly ? Math.log10(Math.max(v, 1e-300)) : v;
+    const y0 = ty(cfg.ylim[0]), y1 = ty(cfg.ylim[1]);
+    const X = x => m.l + (x - cfg.xlim[0]) / (cfg.xlim[1] - cfg.xlim[0]) * pw;
+    const Y = y => m.t + ph - (ty(y) - y0) / (y1 - y0) * ph;
+    c.font = '13px Georgia, serif';
+
+    (cfg.bands || []).forEach(b => {
+      c.fillStyle = b.color || 'rgba(0,0,0,0.05)';
+      const xa = Math.max(X(b.x0), m.l), xb = Math.min(X(b.x1), m.l + pw);
+      if (xb > xa) c.fillRect(xa, m.t, xb - xa, ph);
+      if (b.label && xb - xa > 30) BJT.text(c, b.label, (xa + xb) / 2, m.t + 16, '#555', 'center', '13px Georgia, serif');
+    });
+
+    c.strokeStyle = '#e6e2d8'; c.fillStyle = '#444'; c.lineWidth = 1;
+    // on a phone keep every 2nd tick; when 0 is on the axis, keep the ones in step with 0 so 0 is labelled
+    const xall = BJT.ticks(cfg.xlim[0], cfg.xlim[1]), i0 = Math.max(0, xall.indexOf(0));
+    const xt = xall.filter((v, i) => !narrow || xall.length <= 6 || (i - i0) % 2 === 0);
+    xt.forEach(v => { const x = X(v); c.beginPath(); c.moveTo(x, m.t); c.lineTo(x, m.t + ph); c.stroke();
+      BJT.text(c, BJT.lab(v), x, m.t + ph + 17, '#444', 'center', '13px Georgia, serif'); });
+    if (ly) {
+      const lo = Math.ceil(y0 - 1e-9), hi = Math.floor(y1 + 1e-9), n = hi - lo;
+      const step = cfg.logStep || (n <= 6 ? 1 : n <= 12 ? 2 : n <= 18 ? 3 : 4);
+      for (let e = lo; e <= hi; e++) {
+        const y = m.t + ph - (e - y0) / (y1 - y0) * ph;
+        const labelled = (e % step === 0);
+        c.strokeStyle = labelled ? '#e0dbcf' : '#f1eee7';
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke();
+        if (labelled && cfg.logFmt) BJT.text(c, cfg.logFmt(e) || '', m.l - 6, y + 4, '#444', 'right', '13px Georgia, serif');
+        else if (labelled) { c.fillStyle = '#444'; BJT.pow10(c, e, m.l - 6, y + 5, 'right', 13); }
+      }
+    } else {
+      BJT.ticks(cfg.ylim[0], cfg.ylim[1]).forEach(v => { const y = Y(v);
+        c.strokeStyle = '#e6e2d8'; c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke();
+        BJT.text(c, BJT.lab(v), m.l - 6, y + 4, '#444', 'right', '13px Georgia, serif'); });
+    }
+    c.strokeStyle = '#555'; c.lineWidth = 1; c.strokeRect(m.l, m.t, pw, ph);
+    BJT.text(c, cfg.xlabel || '', m.l + pw / 2, H - 8, '#222', 'center', '14px Georgia, serif');
+    c.save(); c.translate(15, m.t + ph / 2); c.rotate(-Math.PI / 2);
+    BJT.text(c, cfg.ylabel || '', 0, 0, '#222', 'center', '14px Georgia, serif'); c.restore();
+
+    c.save(); c.beginPath(); c.rect(m.l, m.t, pw, ph); c.clip();
+    (cfg.curves || []).forEach(k => {
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); let on = false;
+      for (let i = 0; i < k.x.length; i++) {
+        const yv = k.y[i];
+        if (!isFinite(yv) || (ly && yv <= 0)) { on = false; continue; }
+        const px = X(k.x[i]), py = Y(yv);
+        if (!on) { c.moveTo(px, py); on = true; } else c.lineTo(px, py);
+      }
+      c.stroke(); c.setLineDash([]);
+    });
+    (cfg.texts || []).forEach(t => BJT.text(c, t.text, X(t.x), Y(t.y), t.color, t.align, t.font || '13px Georgia, serif'));
+    c.restore();
+    // points go on top, outside the clip, so a dot on the edge of the plot stays whole
+    // (a point that lies outside the axes is not drawn)
+    (cfg.points || []).forEach(p => {
+      const px = X(p.x), py = Y(p.y);
+      if (!(px >= m.l - 0.5 && px <= m.l + pw + 0.5 && py >= m.t - 0.5 && py <= m.t + ph + 0.5)) return;
+      c.fillStyle = p.color || '#b8352b'; c.beginPath(); c.arc(px, py, p.r || 5, 0, 2 * Math.PI); c.fill();
+      if (p.label) {
+        const right = px > m.l + pw * 0.7;
+        BJT.text(c, p.label, px + (right ? -9 : 9), py - 9, p.labelColor || '#222', right ? 'right' : 'left', '14px Georgia, serif');
+      }
+    });
+
+    const named = (cfg.curves || []).filter(k => k.label);
+    const at = cfg.legendAt || 'tl';
+    c.font = '13px Georgia, serif';
+    const lw = Math.max(0, ...named.map(k => c.measureText(k.label).width)) + 40;
+    named.forEach((k, i) => {
+      const lx = at === 'tl' ? m.l + 10 : m.l + pw - lw;
+      const lyy = at === 'br' ? m.t + ph - 10 - (named.length - 1 - i) * 17 : m.t + 18 + i * 17;
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); c.moveTo(lx, lyy - 4); c.lineTo(lx + 22, lyy - 4); c.stroke(); c.setLineDash([]);
+      BJT.text(c, k.label, lx + 28, lyy, '#222', 'left', '13px Georgia, serif');
+    });
+    return { X, Y, m, pw, ph, W, H };
+  }
+};
+/* ---------- end of BJT demo extras ---------- */
+
+/* ---------- this demo's physics ---------- */
+// One silicon npn, shared by demos 21, 22 and 23. Units: cm, s, V, A.
+const q = 1.602e-19, VT = DEMO.kT_q, ni = 1.5e10, eps = 11.7 * 8.854e-14;
+const A = 1e-4;                                   // emitter area, cm^2 (100 um x 100 um)
+const NE = 1e19, WE = 0.5e-4, DpE = 2;            // emitter: doping, neutral width, hole diffusion coeff.
+const NB = 1e17, WB0 = 0.6e-4, Dn = 20, taun = 10e-9; // base: doping, width to the B-C junction, electrons
+const NC = 1e16;                                  // collector doping
+const VCB = 2;                                    // collector junction held at 2 V reverse bias
+// Formulas (Neamen Ch 12, Streetman Ch 7), short base, collector junction reverse biased:
+//   excess electrons in the base  n(x) = nB0 [exp(VBE/VT) - 1] (1 - x/WB)
+//   IC = q A Dn ni^2 [exp(VBE/VT) - 1] / (NB WB)
+//   IB = IC [Dp NB WB / (Dn NE WE) + WB^2 / (2 Ln^2)]   (holes back into the emitter + recombination in the base)
+//   with NB = 1e17 cm^-3 and WB = 0.543 um at VCB = 2 V
+
+const VbiEB = VT * Math.log(NE * NB / (ni * ni));
+const VbiCB = VT * Math.log(NB * NC / (ni * ni));
+// abrupt junction depletion width for a reverse bias Vrev (negative for forward bias)
+function wdep(Vbi, Vrev, Na, Nd) { return Math.sqrt(2 * eps * (Vbi + Vrev) / q * (1 / Na + 1 / Nd)); }
+const WCB = wdep(VbiCB, VCB, NB, NC);             // whole B-C depletion width
+const WB = WB0 - WCB * NC / (NB + NC);            // neutral base width (base side of B-C depletion removed)
+const nB0 = ni * ni / NB, pE0 = ni * ni / NE;     // minority carriers at rest in base and emitter
+
+function currents(VBE) {
+  const ea = Math.exp(VBE / VT) - 1;
+  const IC = q * A * Dn * nB0 * ea / WB;
+  const Ln2 = Dn * taun;                          // diffusion length squared
+  const IB = IC * (DpE * NB * WB / (Dn * NE * WE) + WB * WB / (2 * Ln2));
+  return { IC, IB };
+}
+
+/* ---------- the drawn transistor (moves with the slider) ---------- */
+const VMIN = 0.30, VMAX = 0.75;
+const LMIN = Math.log10(currents(VMIN).IC * 1.01), LMAX = Math.log10(currents(VMAX).IC * 1.01);
+const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dev = { IE: 0, IC: 0, IB: 0, dots: [], last: 0 };
+
+function drawDevice(t) {
+  const cv = document.getElementById('dev');
+  const narrow = cv.clientWidth < 500;
+  const { c, W, H } = BJT.setup(cv, 236);
+  const xL = narrow ? 42 : 70, xR = W - (narrow ? 42 : 70), top = 104, bh = 72, mid = top + bh / 2;
+  const x1 = xL + (xR - xL) * 0.34, x2 = xL + (xR - xL) * 0.52;   // emitter | base | collector
+  // the three regions
+  BJT.wrect(c, xL, top, x1 - xL, bh, '#c9dcf1', null, 3);
+  BJT.wrect(c, x1, top, x2 - x1, bh, '#f5d9d2', null, 5);
+  BJT.wrect(c, x2, top, xR - x2, bh, '#e4edf8', null, 7);
+  BJT.wrect(c, xL, top, xR - xL, bh, null, '#555', 11);
+  c.strokeStyle = '#777'; c.lineWidth = 1;
+  BJT.wline(c, [[x1, top], [x1, top + bh]], 13); c.stroke();
+  BJT.wline(c, [[x2, top], [x2, top + bh]], 17); c.stroke();
+  // holes of the p-type base, as small plus signs
+  c.strokeStyle = 'rgba(184,53,43,0.55)'; c.lineWidth = 1.3;
+  for (let i = 0; i < 9; i++) {
+    const hx = x1 + 8 + ((i * 37) % 23) / 23 * (x2 - x1 - 16), hy = top + 8 + ((i * 53) % 29) / 29 * (bh - 16);
+    c.beginPath(); c.moveTo(hx - 3, hy); c.lineTo(hx + 3, hy); c.moveTo(hx, hy - 3); c.lineTo(hx, hy + 3); c.stroke();
+  }
+  // names under the bar
+  const f = '14px Georgia, serif', fs = '13px Georgia, serif';
+  BJT.text(c, 'emitter', (xL + x1) / 2, top + bh + 20, '#333', 'center', f);
+  BJT.text(c, 'n+ (10¹⁹)', (xL + x1) / 2, top + bh + 37, '#666', 'center', fs);
+  BJT.text(c, 'base', (x1 + x2) / 2, top + bh + 20, '#333', 'center', f);
+  BJT.text(c, 'p', (x1 + x2) / 2, top + bh + 37, '#666', 'center', fs);
+  BJT.text(c, 'collector', (x2 + xR) / 2, top + bh + 20, '#333', 'center', f);
+  BJT.text(c, 'n (10¹⁶)', (x2 + xR) / 2, top + bh + 37, '#666', 'center', fs);
+  // terminal wires
+  c.strokeStyle = '#333'; c.lineWidth = 2;
+  const wl = narrow ? 16 : 22;
+  BJT.wline(c, [[xL - wl, mid], [xL, mid]], 21, 0.5); c.stroke();
+  BJT.wline(c, [[xR, mid], [xR + wl, mid]], 23, 0.5); c.stroke();
+  const xb = (x1 + x2) / 2;
+  BJT.wline(c, [[xb, 30], [xb, top]], 25, 0.5); c.stroke();
+  BJT.text(c, 'E', xL - wl - 4, mid + 5, '#222', 'right', 'bold 15px Georgia, serif');
+  BJT.text(c, 'C', xR + wl + 4, mid + 5, '#222', 'left', 'bold 15px Georgia, serif');
+  BJT.text(c, 'B', xb, 22, '#222', 'center', 'bold 15px Georgia, serif');
+
+  // arrow widths: log of the current, so the picture follows it over many decades
+  const s = Math.min(1, Math.max(0, (Math.log10(dev.IE) - LMIN) / (LMAX - LMIN)));
+  const wE = 4 + 34 * s, wC = wE * dev.IC / dev.IE, wB = Math.max(2.5, wE * dev.IB / dev.IE);
+  c.globalAlpha = 0.6;
+  BJT.arrow(c, xL - 12, mid, xR + 16, mid, (wE + wC) / 2, '#2a5d9f');  // IE and IC differ by under 1 percent
+  c.globalAlpha = 1;
+  BJT.arrow(c, xb + 12, 34, xb + 12, top - 2, wB, '#b8352b');      // holes into the base: IB
+  BJT.arrow(c, x1 + 10, top + 10, x1 - 22, top + 10, 2, '#b8352b'); // a few holes back into the emitter
+  // electrons as moving dots, more of them for more current
+  const n = Math.round(3 + 25 * s);
+  while (dev.dots.length < n) dev.dots.push({ u: Math.random(), v: Math.random() - 0.5 });
+  dev.dots.length = n;
+  const dt = dev.last ? Math.min(0.1, (t - dev.last) / 1000) : 0; dev.last = t;
+  c.fillStyle = '#fff';
+  dev.dots.forEach((d, i) => {
+    if (!still) { d.u += dt * (0.18 + 0.08 * s); if (d.u > 1) { d.u -= 1; d.v = Math.random() - 0.5; } }
+    const x = xL - 10 + d.u * (xR - xL + 20), y = mid + d.v * Math.max(0, wE - 6);
+    c.beginPath(); c.arc(x, y, 2.2, 0, 2 * Math.PI); c.fill();
+  });
+  // labels
+  const lf = narrow ? '13px Georgia, serif' : '14px Georgia, serif';
+  const ex = narrow ? 6 : xL - 30;
+  BJT.text(c, 'electrons in', ex, 72, '#2a5d9f', 'left', lf);
+  BJT.text(c, 'IE = ' + DEMO.fmt(dev.IE, 'A'), ex, 90, '#2a5d9f', 'left', lf);
+  BJT.text(c, 'electrons out', W - ex, 72, '#2a5d9f', 'right', lf);
+  BJT.text(c, 'IC = ' + DEMO.fmt(dev.IC, 'A'), W - ex, 90, '#2a5d9f', 'right', lf);
+  BJT.text(c, 'holes in: IB = ' + DEMO.fmt(dev.IB, 'A'), xb + 12 + wB / 2 + 8, 48, '#b8352b', 'left', lf);
+  if (!still) requestAnimationFrame(drawDevice);
+}
+
+function update() {
+  const VBE = +document.getElementById('VBE').value;
+  document.getElementById('VBE_val').textContent = VBE.toFixed(2) + ' V';
+  const um = 1e4;                                 // cm to micrometres for the x axis
+  const wEB = wdep(VbiEB, -VBE, NB, NE);          // B-E depletion width at this VBE
+  const xE1 = -wEB, xE0 = -(wEB + WE);            // emitter neutral region
+  const eV = Math.exp(VBE / VT);
+
+  // carrier profiles: holes in the emitter, electrons in the base (both straight lines)
+  const lin = document.getElementById('lin').checked;
+  const n0 = nB0 * eV;
+  const sc = lin ? 1 / n0 : 1;                    // linear view: carriers as a fraction of n(0)
+  const FLOOR = lin ? 0 : 1;                      // log view: below the axis, so the curve drops to the bottom
+  const hx = [], hy = [], ex = [], ey = [];
+  for (let i = 0; i <= 80; i++) {
+    const x = xE0 + (xE1 - xE0) * i / 80;
+    hx.push(x * um); hy.push(sc * pE0 * (1 + (eV - 1) * (x - xE0) / WE));
+  }
+  // base: 80 even steps, then steps that crowd towards x = WB so the log view shows the fall to zero
+  const fr = [];
+  for (let i = 0; i < 80; i++) fr.push(i / 80);
+  for (let k = 2; k <= 14; k++) fr.push(1 - Math.pow(10, -k));
+  fr.push(1);
+  fr.forEach(f => {
+    ex.push(f * WB * um);
+    ey.push(Math.max(sc * nB0 * (eV * (1 - f) + Math.exp(-VCB / VT) * f), FLOOR));
+  });
+  const xr = WB + WCB, XMAX = 1.8;
+  const narrow = document.getElementById('plot1').clientWidth < 500;
+  BJT.plot(document.getElementById('plot1'), {
+    xlim: [-0.62, XMAX], ylim: lin ? [0, 1.3] : [1e3, 1e19], logy: !lin, height: 340,
+    xlabel: 'position (µm)', ylabel: lin ? 'carriers, as a fraction of n(0)' : 'carriers per cm³',
+    bands: [
+      { x0: xE0 * um, x1: xE1 * um, color: 'rgba(42,93,159,0.10)', label: 'emitter' },
+      { x0: xE1 * um, x1: 0, color: 'rgba(0,0,0,0.13)' },
+      { x0: 0, x1: WB * um, color: 'rgba(184,53,43,0.08)', label: 'base' },
+      { x0: WB * um, x1: xr * um, color: 'rgba(0,0,0,0.13)' },
+      { x0: xr * um, x1: XMAX, color: 'rgba(42,93,159,0.10)', label: 'collector' }
+    ],
+    curves: lin ? [
+      { x: hx, y: hy, color: '#b8352b', width: 2.5 },
+      { x: ex, y: ey, color: '#2a5d9f', width: 2.5 }
+    ] : [
+      { x: [0, WB * um], y: [NB, NB], color: '#888', width: 1.5, dash: [5, 4] },
+      { x: hx, y: hy, color: '#b8352b', width: 2.5 },
+      { x: ex, y: ey, color: '#2a5d9f', width: 2.5 }
+    ],
+    texts: lin ? [
+      { x: WB * um * 0.55, y: 0.75, text: 'electrons', color: '#2a5d9f' },
+      { x: (xE0 + xE1) / 2 * um, y: 0.08, text: 'holes', color: '#b8352b', align: 'center' },
+      { x: (WB + xr) / 2 * um, y: 0.5, text: 'depleted', color: '#555', align: 'center' }
+    ] : [
+      { x: WB * um + 0.03, y: NB / 1.6, text: narrow ? 'NB' : 'base holes, NB', color: '#666' },
+      { x: WB * um * 0.88, y: n0 / 300, text: 'electrons', color: '#2a5d9f', align: 'right' },
+      { x: (xE0 + xE1) / 2 * um, y: pE0 * eV * 5, text: 'holes', color: '#b8352b', align: 'center' },
+      { x: (WB + xr) / 2 * um, y: 1e8, text: 'depleted', color: '#555', align: 'center' }
+    ]
+  });
+
+  const vs = [], ics = [], ibs = [];
+  for (let v = 0.30; v <= 0.7501; v += 0.005) { const c = currents(v); vs.push(v); ics.push(c.IC); ibs.push(c.IB); }
+  const now = currents(VBE);
+  const unitOf = { '-12': '1 pA', '-9': '1 nA', '-6': '1 µA', '-3': '1 mA' };
+  BJT.plot(document.getElementById('plot2'), {
+    xlim: [0.3, 0.75], ylim: [1e-12, 1e-1], logy: true, logStep: 3, logFmt: e => unitOf[e], height: 300,
+    xlabel: 'VBE (V)', ylabel: 'current',
+    curves: [
+      { x: vs, y: ics, color: '#2a5d9f', label: 'IC' },
+      { x: vs, y: ibs, color: '#b8352b', label: 'IB' }
+    ],
+    points: [{ x: VBE, y: now.IC, color: '#2a5d9f' }, { x: VBE, y: now.IB, color: '#b8352b' }]
+  });
+
+  const IE = now.IC + now.IB;
+  DEMO.show('IC', now.IC, 'A');
+  DEMO.show('IB', now.IB, 'A');
+  DEMO.show('IE', IE, 'A');
+  DEMO.show('gain', now.IC / now.IB, null);
+  document.getElementById('gain').textContent = Math.round(now.IC / now.IB);
+  DEMO.show('n0', n0, null);
+  document.getElementById('n0').innerHTML = BJT.sciHTML(n0);
+
+  dev.IE = IE; dev.IC = now.IC; dev.IB = now.IB;
+  if (still) drawDevice(0);
+}
+DEMO.bind(['VBE', 'lin'], update);
+if (!still) requestAnimationFrame(drawDevice);
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early effect</title>
+<style>
+  body { margin: 0; background: #fbfaf6; color: #222; font: 17px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 22px 18px 40px; }
+  h1 { font-size: 1.45em; font-weight: normal; margin: 0 0 4px; }
+  p.what { margin: 0 0 14px; color: #444; }
+  .plot { width: 100%; border: 1px solid #c9c4b8; background: #fff; margin: 6px 0 4px; }
+  .controls { margin: 12px 0 6px; }
+  .ctl { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+  .ctl label { min-width: 9.5em; }
+  .ctl input[type=range] { flex: 1; min-width: 160px; accent-color: #2a5d9f; }
+  .ctl .val { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+  .readout { margin: 8px 0 14px; padding: 8px 12px; border-left: 3px solid #2a5d9f; background: #f3f1ea; }
+  .readout div { margin: 2px 0; }
+  .num { font-variant-numeric: tabular-nums; font-weight: bold; }
+  h2 { font-size: 1.05em; font-weight: bold; margin: 18px 0 4px; }
+  ul.notice { margin: 0; padding-left: 1.2em; }
+  footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #d8d3c7; font-size: 0.85em; color: #555; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Early effect</h1>
+  <p class="what">Raise VCE: the collector depletion region eats into the base, the base gets thinner, and the output curves tilt up; lines drawn back along them meet near -VA, a point that moves as VCE changes.</p>
+
+  <canvas id="plot1" class="plot"></canvas>
+  <canvas id="plot2" class="plot"></canvas>
+
+  <div class="controls">
+    <div class="ctl">
+      <label for="VCE">Collector-emitter voltage VCE</label>
+      <input type="range" id="VCE" min="1" max="20" step="0.1" value="5">
+      <span class="val" id="VCE_val"></span>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div>Neutral base width WB = <span class="num" id="WB" data-value=""></span></div>
+    <div>IC on the VBE = 0.64 V curve = <span class="num" id="IC" data-value=""></span></div>
+    <div>Early voltage VA from that curve = <span class="num" id="VA" data-value=""></span></div>
+  </div>
+
+  <h2>What to notice</h2>
+  <ul class="notice">
+    <li>More VCE makes the base thinner than it was at 1 V (grey dashed line), so the electron slope gets steeper and the output curves tilt up.</li>
+    <li>The dashed lines drawn back from the four curves meet near one point on the axis, -VA.</li>
+    <li>That point moves left as VCE grows, as the depletion region widens more slowly at high voltage.</li>
+  </ul>
+
+  <footer>IC = q A Dn ni² [exp(VBE/VT) - exp(VBC/VT)] / (NB WB), WB = 0.6 µm - xB(VCB), VA = IC / (dIC/dVCE) - VCE. Neamen, Ch 12; Streetman and Banerjee, Ch 7.</footer>
+</main>
+
+<script>
+/* ---------- shared helpers (keep this block the same in every demo) ---------- */
+const DEMO = {
+  kT_q: 0.02585, // thermal voltage at 300 K, volts
+
+  /* fmt(x, unit): engineering format, e.g. 1.23 mA */
+  fmt(x, unit, digits) {
+    digits = digits || 3;
+    if (!isFinite(x)) return '-';
+    if (x === 0) return '0 ' + unit;
+    const pre = [[1e-15,'f'],[1e-12,'p'],[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,''],[1e3,'k'],[1e6,'M']];
+    const a = Math.abs(x); let s = pre[0];
+    for (const p of pre) if (a >= p[0] * 0.9999) s = p;
+    return (x / s[0]).toPrecision(digits) + ' ' + s[1] + unit;
+  },
+
+  /* show(id, value, unit, digits): writes the text and the raw number (data-value) for checking */
+  show(id, value, unit, digits) {
+    const el = document.getElementById(id);
+    el.dataset.value = String(value);
+    el.textContent = unit === null ? String(value) : DEMO.fmt(value, unit, digits);
+  },
+
+  /* plot(canvas, cfg)
+     cfg = { xlim:[a,b], ylim:[a,b], logy:false, xlabel:'', ylabel:'', height:320,
+             bands:[{x0,x1,color,label}], curves:[{x:[],y:[],color,width,dash,label}],
+             points:[{x,y,color,label}], texts:[{x,y,text,color,align}] } */
+  plot(canvas, cfg) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = cfg.height || 320;
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const m = { l: 62, r: 14, t: 14, b: 44 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const ly = !!cfg.logy;
+    const ty = v => ly ? Math.log10(Math.max(v, 1e-300)) : v;
+    const y0 = ty(cfg.ylim[0]), y1 = ty(cfg.ylim[1]);
+    const X = x => m.l + (x - cfg.xlim[0]) / (cfg.xlim[1] - cfg.xlim[0]) * pw;
+    const Y = y => m.t + ph - (ty(y) - y0) / (y1 - y0) * ph;
+    c.font = '13px Georgia, serif'; c.lineJoin = 'round'; c.lineCap = 'round';
+
+    // shaded bands (regions)
+    (cfg.bands || []).forEach(b => {
+      c.fillStyle = b.color || 'rgba(0,0,0,0.05)';
+      const xa = Math.max(X(b.x0), m.l), xb = Math.min(X(b.x1), m.l + pw);
+      c.fillRect(xa, m.t, xb - xa, ph);
+      if (b.label) { c.fillStyle = '#555'; c.textAlign = 'center'; c.fillText(b.label, (xa + xb) / 2, m.t + 15); }
+    });
+
+    // ticks and grid
+    c.strokeStyle = '#e6e2d8'; c.fillStyle = '#444'; c.lineWidth = 1;
+    const xt = DEMO._ticks(cfg.xlim[0], cfg.xlim[1]);
+    c.textAlign = 'center';
+    xt.forEach(v => { const x = X(v); c.beginPath(); c.moveTo(x, m.t); c.lineTo(x, m.t + ph); c.stroke();
+      c.fillText(DEMO._lab(v), x, m.t + ph + 17); });
+    c.textAlign = 'right';
+    if (ly) {
+      for (let e = Math.ceil(y0); e <= Math.floor(y1); e++) { const y = m.t + ph - (e - y0) / (y1 - y0) * ph;
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke(); c.fillText('1e' + e, m.l - 6, y + 4); }
+    } else {
+      DEMO._ticks(cfg.ylim[0], cfg.ylim[1]).forEach(v => { const y = Y(v);
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(m.l + pw, y); c.stroke(); c.fillText(DEMO._lab(v), m.l - 6, y + 4); });
+    }
+    // axes box
+    c.strokeStyle = '#555'; c.strokeRect(m.l, m.t, pw, ph);
+    // labels
+    c.fillStyle = '#222'; c.textAlign = 'center';
+    c.fillText(cfg.xlabel || '', m.l + pw / 2, H - 8);
+    c.save(); c.translate(15, m.t + ph / 2); c.rotate(-Math.PI / 2); c.fillText(cfg.ylabel || '', 0, 0); c.restore();
+
+    // curves, clipped to the plot area
+    c.save(); c.beginPath(); c.rect(m.l, m.t, pw, ph); c.clip();
+    (cfg.curves || []).forEach(k => {
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); let on = false;
+      for (let i = 0; i < k.x.length; i++) {
+        const yv = k.y[i];
+        if (!isFinite(yv) || (ly && yv <= 0)) { on = false; continue; }
+        const px = X(k.x[i]), py = Y(yv);
+        if (!on) { c.moveTo(px, py); on = true; } else c.lineTo(px, py);
+      }
+      c.stroke(); c.setLineDash([]);
+    });
+    (cfg.points || []).forEach(p => {
+      c.fillStyle = p.color || '#b8352b'; c.beginPath(); c.arc(X(p.x), Y(p.y), p.r || 5, 0, 2 * Math.PI); c.fill();
+      if (p.label) { c.fillStyle = '#222'; c.textAlign = 'left'; c.fillText(p.label, X(p.x) + 8, Y(p.y) - 8); }
+    });
+    (cfg.texts || []).forEach(t => {
+      c.fillStyle = t.color || '#222'; c.textAlign = t.align || 'left'; c.fillText(t.text, X(t.x), Y(t.y));
+    });
+    c.restore();
+
+    // legend
+    const named = (cfg.curves || []).filter(k => k.label);
+    named.forEach((k, i) => {
+      const lx = m.l + 10, lyy = m.t + 18 + i * 17;
+      c.strokeStyle = k.color || '#2a5d9f'; c.lineWidth = k.width || 2; c.setLineDash(k.dash || []);
+      c.beginPath(); c.moveTo(lx, lyy - 4); c.lineTo(lx + 22, lyy - 4); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#222'; c.textAlign = 'left'; c.fillText(k.label, lx + 28, lyy);
+    });
+  },
+  _ticks(a, b) {
+    const span = b - a, raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(s => s * p).find(s => span / s <= 7);
+    const out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toPrecision(12));
+    return out;
+  },
+  _lab(v) { return Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(0) : String(+v.toPrecision(4)); },
+
+  /* bind(ids, fn): calls fn on load, on every slider move and on resize */
+  bind(ids, fn) {
+    ids.forEach(id => document.getElementById(id).addEventListener('input', fn));
+    window.addEventListener('resize', fn); fn();
+  }
+};
+/* ---------- end of shared helpers ---------- */
+
+/* ---------- this demo's physics ---------- */
+// Same silicon npn as demos 21 and 22. Units: cm, s, V, A.
+const q = 1.602e-19, VT = DEMO.kT_q, ni = 1.5e10, eps = 11.7 * 8.854e-14;
+const A = 1e-4;                                   // emitter area, cm^2
+const NB = 1e17, WB0 = 0.6e-4, Dn = 20;           // base: doping, width to the B-C junction, electrons
+const NC = 1e16;                                  // collector doping
+const VbiCB = VT * Math.log(NB * NC / (ni * ni));
+// Formulas (Neamen Ch 12, Streetman Ch 7), abrupt B-C junction:
+//   xB = sqrt[2 eps (Vbi + VCB) NC / (q NB (NB + NC))]   base side of the B-C depletion region
+//   WB = WB0 - xB, WB0 = 0.6 um
+//   IC = q A Dn ni^2 [exp(VBE/VT) - exp(VBC/VT)] / (NB WB)
+//   VA = IC / (dIC/dVCE) - VCE, which works out to q NB WB / C'jc - VCE
+const VBES = [0.60, 0.62, 0.64, 0.66];
+const COLORS = ['#7a7468', '#3c8c4a', '#2a5d9f', '#b8352b'];
+
+function wCB(VCB) { return Math.sqrt(2 * eps * (VbiCB + VCB) / q * (1 / NB + 1 / NC)); } // whole B-C depletion width
+function xB(VCB) { return wCB(VCB) * NC / (NB + NC); }                                       // part of it inside the base
+function WB(VCB) { return WB0 - xB(VCB); }
+function IC_of(VBE, VCE) {
+  const VBC = VBE - VCE;
+  return q * A * Dn * ni * ni / (NB * WB(-VBC)) * (Math.exp(VBE / VT) - Math.exp(VBC / VT));
+}
+function VA_of(VBE, VCE) {
+  const h = 1e-3, g = (IC_of(VBE, VCE + h) - IC_of(VBE, VCE - h)) / (2 * h);
+  return IC_of(VBE, VCE) / g - VCE;
+}
+
+function update() {
+  const VCE = +document.getElementById('VCE').value;
+  document.getElementById('VCE_val').textContent = VCE.toFixed(1) + ' V';
+  const um = 1e4, VCB = VCE - 0.64;
+  const wb = WB(VCB), wb1 = WB(1 - 0.64);
+  const xc = (WB0 + wCB(VCB) - xB(VCB)) * um;     // where the neutral collector starts
+  const X0 = -0.6, X1 = 2.8;
+
+  // inside the base: excess electrons fall in a straight line to zero at the depletion edge
+  DEMO.plot(document.getElementById('plot1'), {
+    xlim: [X0, X1], ylim: [0, 1.6], height: 200,
+    xlabel: 'position (µm)', ylabel: 'electrons (relative)',
+    bands: [
+      { x0: X0, x1: 0, color: 'rgba(42,93,159,0.10)' },
+      { x0: 0, x1: wb * um, color: 'rgba(184,53,43,0.08)' },
+      { x0: wb * um, x1: xc, color: 'rgba(0,0,0,0.13)' },
+      { x0: xc, x1: X1, color: 'rgba(42,93,159,0.10)' }
+    ],
+    curves: [
+      { x: [0, wb1 * um], y: [1, 0], color: '#999', width: 1.5, dash: [5, 4] },
+      { x: [0, wb * um], y: [1, 0], color: '#2a5d9f', width: 2.5 }
+    ],
+    texts: [
+      { x: X0 / 2, y: 1.38, text: 'emitter', color: '#555', align: 'center' },
+      { x: wb * um / 2, y: 1.38, text: 'base', color: '#555', align: 'center' },
+      { x: X1 - 0.05, y: 1.38, text: 'collector', color: '#555', align: 'right' },
+      { x: (wb * um + xc) / 2, y: 0.7, text: 'depleted', color: '#555', align: 'center' },
+      { x: wb1 * um + 0.07, y: 0.16, text: '1 V', color: '#888' }
+    ]
+  });
+
+  // output curves, with tangent lines at this VCE drawn back to IC = 0
+  const curves = [], points = [];
+  VBES.forEach((vbe, k) => {
+    const xs = [], ys = [];
+    for (let v = 0; v <= 20.0001; v += 0.02) { xs.push(v); ys.push(IC_of(vbe, v) * 1e3); }
+    curves.push({ x: xs, y: ys, color: COLORS[k], width: 2, label: 'VBE = ' + vbe.toFixed(2) + ' V' });
+    const ic = IC_of(vbe, VCE) * 1e3, va = VA_of(vbe, VCE);
+    curves.push({ x: [-va, VCE], y: [0, ic], color: COLORS[k], width: 1, dash: [4, 4] });
+    points.push({ x: VCE, y: ic, color: COLORS[k], r: 4 });
+  });
+  const VA = VA_of(0.64, VCE);
+  points.push({ x: -VA, y: 0, color: '#222', r: 4 });
+  const narrow = document.getElementById('plot2').clientWidth < 500;
+  DEMO.plot(document.getElementById('plot2'), {
+    xlim: [-105, 20], ylim: [0, 2.4], height: narrow ? 400 : 340,
+    xlabel: 'VCE (volts)', ylabel: 'IC (mA)',
+    curves: curves, points: points,
+    texts: [{ x: -VA, y: 0.2, text: '-VA', color: '#222', align: 'center' }]
+  });
+
+  DEMO.show('WB', wb * um, null);                 // data-value in micrometres
+  document.getElementById('WB').textContent = (wb * um).toFixed(3) + ' µm';
+  DEMO.show('IC', IC_of(0.64, VCE), 'A');
+  DEMO.show('VA', VA, 'V');
+}
+DEMO.bind(['VCE'], update);
+</script>
+</body>
+</html>
